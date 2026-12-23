@@ -5,6 +5,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import org.jellyfin.design.Tokens
 
+private val JulenflixYellow = Color(0xFFFFC107)
+
 fun colorScheme(): ColorScheme = ColorScheme(
 	background = Tokens.Color.colorGrey975,
 	onBackground = Tokens.Color.colorBluegrey25,
@@ -22,15 +24,15 @@ fun colorScheme(): ColorScheme = ColorScheme(
 	onInputFocused = Color(0xFFDDDDDD),
 	selectionControl = Color(0xB3747474),
 	onSelectionControl = Tokens.Color.colorBluegrey25,
-	selectionControlActive = Tokens.Color.colorCyan500,
+	selectionControlActive = JulenflixYellow,
 	rangeControlBackground = Tokens.Color.colorBluegrey700,
-	rangeControlFill = Tokens.Color.colorCyan500,
+	rangeControlFill = JulenflixYellow,
 	rangeControlKnob = Tokens.Color.colorBluegrey100,
 	seekbarBuffer = Tokens.Color.colorBluegrey300,
 	recording = Tokens.Color.colorRed300,
 	onRecording = Tokens.Color.colorRed25,
-	badge = Tokens.Color.colorCyan500,
-	onBadge = Tokens.Color.colorBluegrey100,
+	badge = JulenflixYellow,
+	onBadge = Color(0xFF141414),
 	listHeader = Tokens.Color.colorGrey50,
 	listOverline = Tokens.Color.colorGrey500,
 	listHeadline = Tokens.Color.colorGrey25,
