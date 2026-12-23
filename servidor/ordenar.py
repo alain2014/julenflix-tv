@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Ordena AllDebrid en peliculas/ y series/ con enlaces simbolicos para Jellyfin."""
-import json, os, re, sys
+import json, os, re, sys, time, urllib.request
 
 ORIGEN = ["/mnt/alldebrid/magnets", "/mnt/alldebrid/links"]
 DESTINO = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/jellyfin/biblioteca")
@@ -25,6 +25,8 @@ def limpiar(show):
     return " ".join(w if w.isupper() and len(w) > 1 else w.capitalize() for w in s.split())
 
 ESPERADOS = set()
+CAMBIOS = []
+NOMBRES = set()
 
 def enlazar(destino, objetivo):
     ESPERADOS.add(destino)
@@ -35,6 +37,7 @@ def enlazar(destino, objetivo):
         os.unlink(destino)
     if not os.path.exists(destino):
         os.symlink(objetivo, destino)
+        CAMBIOS.append(destino)
 
 def enlazar_capitulo(c, nombre, ruta, es_dir):
     num = c["num"]
@@ -45,10 +48,16 @@ def enlazar_capitulo(c, nombre, ruta, es_dir):
     # Jellyfin lee el numero del nombre del video, asi que se enlaza el video con un nombre SxxEyy
     video = ruta
     if es_dir:
-        try:
-            videos = [v for v in os.listdir(ruta) if v.lower().endswith(VIDEO)]
-        except OSError:
-            videos = []
+        # Recordar que video hay dentro para no preguntar a AllDebrid en cada pasada
+        if ruta in CACHE_VIDEOS:
+            videos = CACHE_VIDEOS[ruta]
+        else:
+            try:
+                videos = [v for v in os.listdir(ruta) if v.lower().endswith(VIDEO)]
+            except OSError:
+                videos = []
+            if videos:
+                CACHE_VIDEOS[ruta] = videos
         if len(videos) != 1:
             enlazar(os.path.join(carpeta, base), ruta)
             return
@@ -58,7 +67,33 @@ def enlazar_capitulo(c, nombre, ruta, es_dir):
     enlazar(os.path.join(carpeta, f"{base} - {resto}{ext}" if resto else f"{base}{ext}"), video)
 
 ESTADO = os.path.join(DESTINO, ".rotos.json")
-PASADAS_ANTES_DE_BORRAR = 6  # 6 pasadas x 10 min = 1 hora rota antes de quitarla
+SEGUNDOS_ANTES_DE_BORRAR = 3600  # un enlace roto se quita solo si lleva 1 hora roto
+CACHE = os.path.join(DESTINO, ".videos.json")
+try:
+    with open(CACHE) as f:
+        CACHE_VIDEOS = json.load(f)
+except (OSError, ValueError):
+    CACHE_VIDEOS = {}
+
+# Aviso a Jellyfin para que escanee en cuanto haya algo nuevo.
+# La clave de API se guarda solo en el portatil, nunca en el repositorio.
+JELLYFIN = os.environ.get("JELLYFIN_URL", "http://localhost:8096")
+CLAVE = os.path.expanduser("~/jellyfin/.jellyfin_api_key")
+
+def avisar_jellyfin():
+    try:
+        with open(CLAVE) as f:
+            clave = f.read().strip()
+    except OSError:
+        print("Sin clave de API: Jellyfin vera los cambios en su escaneo programado")
+        return
+    peticion = urllib.request.Request(f"{JELLYFIN}/Library/Refresh", method="POST",
+        headers={"Authorization": f'MediaBrowser Token="{clave}"'})
+    try:
+        urllib.request.urlopen(peticion, timeout=10)
+        print("Jellyfin avisado: escaneando")
+    except Exception as e:
+        print(f"No se pudo avisar a Jellyfin: {e}")
 
 def origen_ok():
     # Si AllDebrid o el montaje fallan, no tocar nada
@@ -75,6 +110,7 @@ def main():
         return
     for carpeta in ORIGEN:
         for nombre in sorted(os.listdir(carpeta)):
+            NOMBRES.add(nombre)
             ruta = os.path.join(carpeta, nombre)
             es_dir = os.path.isdir(ruta)
             if not es_dir and not nombre.lower().endswith(VIDEO):
@@ -104,16 +140,26 @@ def main():
                     continue
                 if os.path.exists(p):
                     os.unlink(p)  # el archivo sigue en AllDebrid pero ahora va en otra carpeta
+                    CAMBIOS.append(p)
                 else:
-                    n = antes.get(p, 0) + 1
-                    if n >= PASADAS_ANTES_DE_BORRAR:
+                    desde = antes.get(p, time.time())
+                    if desde < 1e9:  # formato antiguo (contador de pasadas)
+                        desde = time.time()
+                    if time.time() - desde >= SEGUNDOS_ANTES_DE_BORRAR:
                         os.unlink(p)
+                        CAMBIOS.append(p)
                     else:
-                        ahora[p] = n
+                        ahora[p] = desde
             if d != raiz and not os.listdir(d):
                 os.rmdir(d)
     with open(ESTADO, "w") as f:
         json.dump(ahora, f)
+    vivos = {r: v for r, v in CACHE_VIDEOS.items() if os.path.dirname(r) in ORIGEN and os.path.basename(r) in NOMBRES}
+    with open(CACHE, "w") as f:
+        json.dump(vivos, f)
+    if CAMBIOS:
+        print(f"{len(CAMBIOS)} cambios")
+        avisar_jellyfin()
 
 if __name__ == "__main__":
     main()
