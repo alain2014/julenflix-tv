@@ -161,5 +161,17 @@ def main():
         print(f"{len(CAMBIOS)} cambios")
         avisar_jellyfin()
 
+def poner_edades():
+    # Opcional: solo si edad.py esta en la misma carpeta
+    try:
+        import edad
+    except ImportError:
+        return
+    try:
+        edad.automatico()
+    except Exception as e:
+        print(f"No se pudieron poner las edades: {e}")
+
 if __name__ == "__main__":
     main()
+    poner_edades()
