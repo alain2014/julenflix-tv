@@ -156,9 +156,6 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				nowPlaying.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
 				for (row in rows) row.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
 
-				// Leanback doesn't report the initial selection of rows without items
-				if (featuredItem != null && selectedPosition <= 0) backgroundService.setBackground(featuredItem, highlight = true)
-
 				// Wire up Live TV sibling rows so the On Now row removes the buttons row when empty
 				@Suppress("UNCHECKED_CAST")
 				val rowsAdapter = adapter as MutableObjectAdapter<Row>
@@ -328,6 +325,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			rowViewHolder: RowPresenter.ViewHolder?,
 			row: Row?,
 		) {
+			// Leanback also reports an empty selection for rows that are still loading, ignore those when another row is selected
+			if (item == null && row != null && row !== adapter[selectedPosition]) return
+
 			if (row is HeroRow) {
 				currentItem = null
 				currentRow = null
