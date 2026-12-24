@@ -311,7 +311,7 @@
     <string name="lbl_use_series_thumbnails">Preferir miniaturas de las series</string>
     <string name="image_type_banner">Banner</string>
     <string name="add_user">Agregar usuario</string>
-    <string name="who_is_watching">¿Quién está mirando\?</string>
+    <string name="who_is_watching">¿Quién está viendo\?</string>
     <string name="no_user_warning">¡No pudimos encontrar ninguna cuenta!
 \nAgregue una nueva cuenta presionando el botón \"Agregar cuenta\".</string>
     <string name="welcome_content">Conéctate a tu servidor para empezar.</string>
