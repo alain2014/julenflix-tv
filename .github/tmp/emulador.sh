@@ -43,7 +43,7 @@ k DPAD_DOWN; shot 10-hero-otra-vez 3
 k DPAD_RIGHT DPAD_CENTER; shot 11-detalle 10
 k BACK; shot 12-atras 10
 k DPAD_CENTER; shot 13-reproducir 15
-k BACK BACK; shot 14-fin 10
+k BACK; shot 14-tras-reproducir 10
 adb logcat -d | grep -iE "AndroidRuntime|jellyfin" | tail -500 > shots/log.txt
 adb emu kill
 set +x
