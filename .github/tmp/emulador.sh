@@ -35,7 +35,7 @@ k DPAD_DOWN; shot 03-abajo
 k DPAD_LEFT; shot 04-agregar
 k DPAD_UP; shot 05-vuelta
 k DPAD_UP; shot 06-barra
-k DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_RIGHT; shot 07-alain
+k DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT; shot 07-alain
 k DPAD_CENTER; shot 08-inicio 25
 k DPAD_DOWN; shot 09-fila1 3
 k DPAD_DOWN DPAD_RIGHT; shot 10-fila2 3
