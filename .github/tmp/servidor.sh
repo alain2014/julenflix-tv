@@ -9,6 +9,8 @@ for t in "Sintel (2010)" "Big Buck Bunny (2008)" "Tears of Steel (2012)" "Elepha
   v "/media/pelis/$t/$t.mp4"
 done
 for e in 1 2 3; do v "/media/series/Pioneer One (2010)/Season 01/Pioneer One S01E0$e.mp4"; done
+docker exec jf sh -c 'echo "<tvshow><title>Pioneer One</title><plot>Un objeto cae del cielo en Montana y un pequeno equipo del gobierno intenta averiguar de donde viene.</plot></tvshow>" > "/media/series/Pioneer One (2010)/tvshow.nfo"'
+ff -f lavfi -i "gradients=s=1920x1080:c0=firebrick:c1=navy" -frames:v 1 "/media/series/Pioneer One (2010)/backdrop.jpg"
 B=http://localhost:8096
 A='MediaBrowser Client="ci", Device="ci", DeviceId="ci", Version="1"'
 req() { curl -sSf --retry 5 --retry-all-errors -H "Authorization: $A" -H 'Content-Type: application/json' "$@"; }
@@ -39,6 +41,7 @@ for i in $(seq 60); do
 done
 if [ "$n" -lt 8 ]; then req $B/Library/VirtualFolders | jq -c .; docker exec jf ls -laR /media; docker logs jf 2>&1 | tail -80; exit 1; fi
 
+echo "$A" > /tmp/admin
 A="MediaBrowser Client=\"ci\", Device=\"tv\", DeviceId=\"tv\", Version=\"1\""
 req -X POST $B/Users/AuthenticateByName -d '{"Username":"Alain","Pw":""}' > /tmp/alain.json
 A="$A, Token=\"$(jq -r .AccessToken /tmp/alain.json)\""; ME=$(jq -r .User.Id /tmp/alain.json)
@@ -47,3 +50,18 @@ req -X POST "$B/UserPlayedItems/${IDS[1]}?userId=$ME" >/dev/null
 req -X POST "$B/UserFavoriteItems/${IDS[1]}?userId=$ME" >/dev/null
 req -X POST "$B/UserItems/${IDS[2]}/UserData?userId=$ME" -d '{"PlaybackPositionTicks":2400000000}' >/dev/null
 req "$B/Items?userId=$ME&recursive=true&includeItemTypes=Movie,Series&fields=Overview" | jq -c '.Items[]|[.Name,.ImageTags,(.BackdropImageTags|length),.Overview[0:60]]'
+cat > /tmp/fn.sh <<F
+B=$B; ME=$ME
+A='$A'
+F
+cat >> /tmp/fn.sh <<'F'
+id() { curl -sS -G -H "Authorization: $A" "$B/Items" -d userId=$ME -d recursive=true -d "includeItemTypes=${2:-Movie}" --data-urlencode "searchTerm=$1" | jq -r '.Items[0].Id'; }
+visto() { curl -sS -o /dev/null -X ${2:-POST} -H "Authorization: $A" "$B/UserPlayedItems/$1?userId=$ME"; }
+F
+. /tmp/fn.sh
+SIN=$(id Sintel)
+for i in "${IDS[@]}"; do [ $i = $SIN ] || [ $i = ${IDS[2]} ] || visto $i; done
+visto $(id "Pioneer One" Series)
+echo ${IDS[2]} > /tmp/cosmos
+curl -sS -X DELETE -H "Authorization: $(cat /tmp/admin)" "$B/Items/${IDS[2]}/Images/Logo" || true
+visto ${IDS[2]}

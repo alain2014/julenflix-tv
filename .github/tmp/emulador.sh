@@ -44,6 +44,17 @@ k DPAD_RIGHT DPAD_CENTER; shot 11-detalle 10
 k BACK; shot 12-atras 10
 k DPAD_CENTER; shot 13-reproducir 15
 k BACK; shot 14-tras-reproducir 10
+. /tmp/fn.sh; COS=$(cat /tmp/cosmos)
+otra() { adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LEANBACK_LAUNCHER 1; sleep 15; k DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_CENTER; sleep 20; }
+visto $(id Sintel); visto $COS DELETE
+curl -sS -X POST -H "Authorization: $A" -H 'Content-Type: application/json' "$B/UserItems/$COS/UserData?userId=$ME" -d '{"PlaybackPositionTicks":2400000000}' -o /dev/null
+otra; shot 15-continuar
+k DPAD_CENTER; sleep 12; k DPAD_UP; shot 16-continuar-play 1
+visto $COS
+S=$(id "Pioneer One" Series); visto $S DELETE
+visto $(curl -sS -H "Authorization: $A" "$B/Shows/$S/Episodes?userId=$ME" | jq -r '.Items[0].Id')
+otra; shot 17-serie
+k DPAD_CENTER; sleep 12; k DPAD_UP; shot 18-serie-play 1
 adb logcat -d | grep -iE "AndroidRuntime|jellyfin" | tail -500 > shots/log.txt
 adb emu kill
 set +x
