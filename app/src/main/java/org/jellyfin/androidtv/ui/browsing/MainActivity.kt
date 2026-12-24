@@ -6,6 +6,10 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -14,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -29,22 +34,32 @@ import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.screensaver.InAppScreensaver
 import org.jellyfin.androidtv.ui.settings.compat.MainActivitySettings
 import org.jellyfin.androidtv.ui.startup.StartupActivity
+import org.jellyfin.androidtv.ui.startup.intro.IntroScreen
+import org.jellyfin.androidtv.ui.startup.intro.IntroState
 import org.jellyfin.androidtv.util.applyTheme
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import timber.log.Timber
+import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : FragmentActivity() {
+	companion object {
+		// Time for the first rows to appear before the opening animation reveals them
+		private val INTRO_CONTENT_DELAY = 800.milliseconds
+	}
+
 	private val navigationRepository by inject<NavigationRepository>()
 	private val sessionRepository by inject<SessionRepository>()
 	private val userRepository by inject<UserRepository>()
 	private val interactionTrackerViewModel by viewModel<InteractionTrackerViewModel>()
 	private val workManager by inject<WorkManager>()
+	private var intro by mutableStateOf<IntroState?>(null)
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		applyTheme()
 
 		super.onCreate(savedInstanceState)
+		intro = IntroState.takeHandedOver()
 
 		if (!validateAuthentication()) return
 
@@ -73,6 +88,15 @@ class MainActivity : FragmentActivity() {
 					)
 					InAppScreensaver()
 					MainActivitySettings()
+
+					intro?.let { state ->
+						LaunchedEffect(state) {
+							delay(INTRO_CONTENT_DELAY)
+							state.contentReady = true
+						}
+
+						IntroScreen(state = state, onFinished = { intro = null })
+					}
 				}
 			}
 		}
@@ -115,6 +139,9 @@ class MainActivity : FragmentActivity() {
 			sessionRepository.restoreSession(destroyOnly = true)
 		}
 	}
+
+	override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+		intro?.onKeyEvent(event) == true || super.dispatchKeyEvent(event)
 
 	// Forward key events to fragments
 

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.SearchManager
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
@@ -43,6 +44,8 @@ import org.jellyfin.androidtv.ui.startup.fragment.SelectServerFragment
 import org.jellyfin.androidtv.ui.startup.fragment.ServerFragment
 import org.jellyfin.androidtv.ui.startup.fragment.SplashFragment
 import org.jellyfin.androidtv.ui.startup.fragment.StartupToolbarFragment
+import org.jellyfin.androidtv.ui.startup.intro.IntroScreen
+import org.jellyfin.androidtv.ui.startup.intro.IntroState
 import org.jellyfin.androidtv.util.applyTheme
 import org.jellyfin.androidtv.util.createBundle
 import org.jellyfin.sdk.api.client.ApiClient
@@ -70,6 +73,7 @@ class StartupActivity : FragmentActivity() {
 	private val socketListener: SocketHandler by inject()
 
 	private lateinit var binding: ActivityStartupBinding
+	private var intro: IntroState? = null
 
 	private val networkPermissionsRequester = registerForActivityResult(
 		ActivityResultContracts.RequestMultiplePermissions()
@@ -95,7 +99,11 @@ class StartupActivity : FragmentActivity() {
 		binding.screensaver.isVisible = false
 		setContentView(binding.root)
 
-		if (!intent.getBooleanExtra(EXTRA_HIDE_SPLASH, false)) showSplash()
+		if (!intent.getBooleanExtra(EXTRA_HIDE_SPLASH, false)) {
+			showSplash()
+
+			if (savedInstanceState == null && intent.action == Intent.ACTION_MAIN && IntroState.shouldPlay()) showIntro()
+		}
 
 		// Ensure basic permissions
 		networkPermissionsRequester.launch(arrayOf(Manifest.permission.INTERNET, Manifest.permission.ACCESS_NETWORK_STATE))
@@ -122,7 +130,10 @@ class StartupActivity : FragmentActivity() {
 				Timber.i("CurrentUser changed to ${currentUser?.id} while waiting for startup.")
 
 				lifecycleScope.launch {
-					openNextActivity()
+					// The main activity finishes the animation when it's still showing
+					val intro = intro
+					intro?.awaitLogoShown()
+					openNextActivity(intro)
 				}
 			} else {
 				// Clear audio queue in case left over from last run
@@ -131,10 +142,12 @@ class StartupActivity : FragmentActivity() {
 				val server = startupViewModel.getLastServer()
 				if (server != null) showServer(server.id)
 				else showServerSelection()
+
+				intro?.contentReady = true
 			}
 		}.launchIn(lifecycleScope)
 
-	private suspend fun openNextActivity() {
+	private suspend fun openNextActivity(intro: IntroState?) {
 		val itemId = when {
 			intent.action == Intent.ACTION_VIEW && intent.data != null -> intent.data.toString()
 			else -> intent.getStringExtra(EXTRA_ITEM_ID)
@@ -183,10 +196,33 @@ class StartupActivity : FragmentActivity() {
 		val intent = Intent(this, MainActivity::class.java)
 		// Clear navigation history
 		intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_TASK_ON_HOME)
+		if (intro != null) {
+			intro.handOver()
+			intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+		}
 		Timber.i("Opening next activity $intent")
 		startActivity(intent)
 		finishAfterTransition()
 	}
+
+	private fun showIntro() {
+		val state = IntroState()
+		intro = state
+
+		binding.intro.isVisible = true
+		binding.intro.setContent {
+			IntroScreen(
+				state = state,
+				onFinished = {
+					intro = null
+					binding.intro.isVisible = false
+				},
+			)
+		}
+	}
+
+	override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+		intro?.onKeyEvent(event) == true || super.dispatchKeyEvent(event)
 
 	// Fragment switching
 	private fun showSplash() {
