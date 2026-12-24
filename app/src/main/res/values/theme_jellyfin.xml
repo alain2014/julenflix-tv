@@ -2,13 +2,16 @@
 <resources>
 
     <style name="Theme.Jellyfin" parent="@style/Theme.AppCompat.Leanback">
+        <!-- Font -->
+        <item name="android:fontFamily">@font/julenflix</item>
+        <item name="fontFamily">@font/julenflix</item>
         <!-- Colors -->
         <item name="android:colorPrimary">@color/grey</item>
         <item name="android:colorPrimaryDark">@color/grey</item>
         <item name="android:colorAccent">@color/jellyfin_blue</item>
         <!-- Background resource or color -->
         <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="defaultBackground">@color/not_quite_black</item>
+        <item name="defaultBackground">@drawable/julenflix_bg</item>
         <!-- Background color for CardViews -->
         <item name="cardImageBackground">@color/grey</item>
         <item name="cardViewBackground">@android:color/transparent</item>
@@ -41,7 +44,7 @@
         <item name="android:popupWindowStyle">@style/PopupWindow</item>
 
         <!-- Rounding Values -->
-        <item name="cardRounding">4dp</item>
+        <item name="cardRounding">16dp</item>
         <item name="buttonRounding">3dp</item>
         <item name="inputRounding">3dp</item>
         <item name="popupMenuRounding">3dp</item>
@@ -87,6 +90,8 @@
     </style>
 
     <style name="Theme.Jellyfin.Dialog" parent="Theme.AppCompat.Dialog">
+        <item name="android:fontFamily">@font/julenflix</item>
+        <item name="fontFamily">@font/julenflix</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>

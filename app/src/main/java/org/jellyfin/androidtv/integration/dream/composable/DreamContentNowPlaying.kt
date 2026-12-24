@@ -22,11 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jellyfin.androidtv.integration.dream.model.DreamContent
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.SeekbarDefaults
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.composable.AsyncImage
@@ -119,7 +119,7 @@ fun DreamContentNowPlaying(
 		) {
 			Text(
 				text = content.item.name.orEmpty(),
-				style = TextStyle(
+				style = JellyfinTheme.typography.default.copy(
 					color = Color.White,
 					fontSize = 26.sp,
 				),
@@ -136,7 +136,7 @@ fun DreamContentNowPlaying(
 						else -> listOfNotNull(albumArtist)
 					}.joinToString(", ")
 				},
-				style = TextStyle(
+				style = JellyfinTheme.typography.default.copy(
 					color = Color(0.8f, 0.8f, 0.8f),
 					fontSize = 18.sp,
 				),
