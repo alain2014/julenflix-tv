@@ -373,6 +373,7 @@ private fun CardViewHolderContent(
 					)
 				}
 			},
+			focused = focused,
 			modifier = Modifier
 				.size(size)
 		)

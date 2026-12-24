@@ -31,6 +31,7 @@ fun colorScheme(): ColorScheme = ColorScheme(
 	seekbarBuffer = Tokens.Color.colorBluegrey300,
 	recording = Tokens.Color.colorRed300,
 	onRecording = Tokens.Color.colorRed25,
+	focusBorder = JulenflixYellow,
 	badge = JulenflixYellow,
 	onBadge = Color(0xFF141414),
 	listHeader = Tokens.Color.colorGrey50,
@@ -73,6 +74,8 @@ data class ColorScheme(
 
 	val recording: Color,
 	val onRecording: Color,
+
+	val focusBorder: Color,
 
 	val badge: Color,
 	val onBadge: Color,

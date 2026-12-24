@@ -10,4 +10,6 @@
     <fraction name="lb_focus_zoom_factor_xsmall">@fraction/card_scale_focus</fraction>
     <fraction name="lb_focus_zoom_factor_medium">@fraction/card_scale_focus</fraction>
     <fraction name="lb_focus_zoom_factor_large">@fraction/card_scale_focus</fraction>
+    <!-- Full width of a UserCardView: 140dp picture with 10dp padding on both sides -->
+    <dimen name="user_card_width">160dp</dimen>
 </resources>

@@ -6,8 +6,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.add
 import androidx.fragment.app.commit
@@ -48,6 +50,8 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 class ServerFragment : Fragment() {
 	companion object {
 		const val ARG_SERVER_ID = "server_id"
+		private const val ACTIONS_FADE_DURATION = 150L
+		private const val ACTIONS_HINT_ALPHA = 0.4f
 	}
 
 	private val startupViewModel: StartupViewModel by activityViewModel()
@@ -107,8 +111,20 @@ class ServerFragment : Fragment() {
 
 				binding.users.isFocusable = users.any()
 				binding.noUsersWarning.isVisible = users.isEmpty()
+
+				// The grid view always fills its width, so limit it to the size of its items to keep them centered
+				if (users.isNotEmpty()) {
+					binding.users.updateLayoutParams<ConstraintLayout.LayoutParams> {
+						matchConstraintMaxWidth = users.size * resources.getDimensionPixelSize(R.dimen.user_card_width)
+					}
+				}
+
 				binding.root.requestFocus()
+				updateActionsVisibility()
 			}.launchIn(viewLifecycleOwner.lifecycleScope)
+
+		binding.addUserButton.setOnFocusChangeListener { _, _ -> updateActionsVisibility() }
+		binding.serverButton.setOnFocusChangeListener { _, _ -> updateActionsVisibility() }
 
 		startupViewModel.loadUsers(server)
 
@@ -130,8 +146,23 @@ class ServerFragment : Fragment() {
 		_binding = null
 	}
 
+	/**
+	 * Only show the add user and server buttons while one of them is focused (by pressing down from the users), or when there are no
+	 * users to select. A small arrow is shown in their place otherwise. The buttons use alpha instead of visibility to stay focusable.
+	 */
+	private fun updateActionsVisibility() {
+		val binding = _binding ?: return
+		// Check the buttons themselves because the container still reports having focus when a button is losing it
+		val focused = binding.addUserButton.isFocused || binding.serverButton.isFocused
+		val visible = focused || startupViewModel.users.value.isEmpty()
+
+		binding.actionsContainer.animate().alpha(if (visible) 1f else 0f).setDuration(ACTIONS_FADE_DURATION)
+		binding.actionsHint.animate().alpha(if (visible) 0f else ACTIONS_HINT_ALPHA).setDuration(ACTIONS_FADE_DURATION)
+	}
+
 	private fun onServerChange(server: Server) {
 		binding.loginDisclaimer.text = server.loginDisclaimer?.let { markdownRenderer.toMarkdownSpanned(it) }
+		binding.loginDisclaimer.isVisible = !binding.loginDisclaimer.text.isNullOrBlank()
 
 		binding.serverButton.apply {
 			state = ServerButtonView.State.EDIT

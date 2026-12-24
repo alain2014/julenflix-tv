@@ -33,9 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.LocalTextStyle
 import org.jellyfin.androidtv.ui.base.ProfilePicture
@@ -57,12 +59,8 @@ fun UserCard(
 ) {
 	val focused by interactionSource.collectIsFocusedAsState()
 
-	// Mix button background with input foreground because we display text beneath the profile picture on a transparent background similar
-	// to the input text
-	val color = when {
-		focused -> JellyfinTheme.colorScheme.buttonFocused to JellyfinTheme.colorScheme.onInputFocused
-		else -> JellyfinTheme.colorScheme.button to JellyfinTheme.colorScheme.onInput
-	}
+	val borderColor = if (focused) JellyfinTheme.colorScheme.focusBorder else Color.Transparent
+	val nameColor = if (focused) Color.White else JellyfinTheme.colorScheme.onInput
 	val scale by animateFloatAsState(if (focused) 1.1f else 1f, label = "UserCardFocusScale")
 
 	Column(
@@ -75,12 +73,12 @@ fun UserCard(
 			modifier = Modifier
 				.aspectRatio(1f)
 				.clip(shape)
-				.border(2.dp, color.first, shape)
+				.border(4.dp, borderColor, shape)
 		) {
 			image()
 		}
 
-		Spacer(Modifier.height(8.dp))
+		Spacer(Modifier.height(10.dp))
 
 		Box(
 			modifier = Modifier
@@ -93,7 +91,8 @@ fun UserCard(
 		) {
 			ProvideTextStyle(
 				LocalTextStyle.current.copy(
-					color = color.second,
+					color = nameColor,
+					fontSize = 18.sp,
 				)
 			) {
 				name()
@@ -153,7 +152,7 @@ class UserCardView @JvmOverloads constructor(
 			image = {
 				ProfilePicture(
 					url = image,
-					iconPadding = PaddingValues(24.dp),
+					iconPadding = PaddingValues(32.dp),
 					modifier = Modifier.fillMaxSize()
 				)
 			},
@@ -164,8 +163,8 @@ class UserCardView @JvmOverloads constructor(
 				)
 			},
 			modifier = Modifier
-				.padding(horizontal = 6.dp, vertical = 8.dp)
-				.width(110.dp),
+				.padding(horizontal = 10.dp, vertical = 12.dp)
+				.width(140.dp),
 			interactionSource = interactionSource,
 			// We use our own click handler for views used in presenters
 			onClick = {}
