@@ -15,4 +15,6 @@
     <!-- Featured item in the home screen -->
     <dimen name="hero_height">270dp</dimen>
     <dimen name="hero_text_width">460dp</dimen>
+    <!-- Space above the selected row in the home screen, so its title stays visible -->
+    <dimen name="home_row_offset">36dp</dimen>
 </resources>
