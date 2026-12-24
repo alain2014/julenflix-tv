@@ -19,7 +19,7 @@ fun ItemCard(
 	modifier: Modifier = Modifier,
 	image: @Composable BoxScope.() -> Unit,
 	overlay: (@Composable BoxScope.() -> Unit)? = null,
-	shape: Shape = JellyfinTheme.shapes.medium,
+	shape: Shape = JellyfinTheme.shapes.large,
 	focused: Boolean = false,
 ) {
 	Box(
