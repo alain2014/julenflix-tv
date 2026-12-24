@@ -17,8 +17,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Compilar
         run: |
-          ./gradlew assembleDebug
-          mkdir -p apks; cp $(find app/build/outputs/apk/debug -name '*.apk' | head -1) apks/A.apk
+          mkdir -p apks
           cp -r .github/tmp/varB/* app/src/main/res/
           ./gradlew assembleDebug
           cp $(find app/build/outputs/apk/debug -name '*.apk' | head -1) apks/B.apk

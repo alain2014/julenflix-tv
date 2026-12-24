@@ -15,7 +15,7 @@ timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")
 sleep 30
 wait $SRV || { cat shots/servidor.txt; exit 1; }
 P=com.julenflix.tv.debug
-adb install -r apks/A.apk
+adb install -r apks/B.apk
 SID=$(curl -s http://localhost:8096/System/Info/Public | jq -r .Id | sed -E 's/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/')
 uu() { sed -E "s/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/"; }
 AID=$(jq -r .User.Id /tmp/alain.json | uu); ATK=$(jq -r .AccessToken /tmp/alain.json); ATAG=$(jq -r .User.PrimaryImageTag /tmp/alain.json)
@@ -42,8 +42,6 @@ tanda() {
   k DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP; shot $V-6-barra 3
   k DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; shot $V-7-barra-boton 10
 }
-tanda A
-adb install -r apks/B.apk
 tanda B
 adb logcat -d | grep -iE "AndroidRuntime|jellyfin" | tail -500 > shots/log.txt
 adb emu kill
