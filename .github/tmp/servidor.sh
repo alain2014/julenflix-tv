@@ -8,7 +8,7 @@ for c in crimson steelblue darkgreen indigo darkorange teal maroon slategray; do
   i=$((i+1)); d="/media/Pelicula $i (200$i)"
   docker exec jf mkdir -p "$d"
   ff -f lavfi -i color=c=$c:s=320x180:d=600:r=1 "$d/Pelicula $i (200$i).mp4"
-  ff -f lavfi -i "gradients=s=600x900:c0=$c:c1=white:x0=0:y0=0:x1=600:y1=900" -frames:v 1 "$d/poster.jpg"
+  ff -f lavfi -i "gradients=s=600x900:c0=$c:c1=black:x0=0:y0=0:x1=600:y1=900" -frames:v 1 "$d/poster.jpg"
 done
 B=http://localhost:8096
 A='MediaBrowser Client="ci", Device="ci", DeviceId="ci", Version="1"'
@@ -25,10 +25,18 @@ for u in Julen:royalblue Rayo:darkslateblue Nahia:hotpink Alain:gray Ainhoa:tan;
   U=$(req -X POST $B/Users/New -d "{\"Name\":\"$n\",\"Password\":\"\"}")
   id=$(jq -r .Id <<<"$U")
   req -X POST $B/Users/$id/Policy -d "$(jq '.Policy|.IsHidden=false|.EnableAllFolders=true' <<<"$U")"
-  ff -f lavfi -i "gradients=s=400x400:c0=$c:c1=white:x0=0:y0=0:x1=400:y1=400" -frames:v 1 /tmp/$n.png
+  ff -f lavfi -i "gradients=s=400x400:c0=$c:c1=black:x0=0:y0=0:x1=400:y1=400" -frames:v 1 /tmp/$n.png
   docker cp jf:/tmp/$n.png /tmp/$n.png
   base64 -w0 /tmp/$n.png | curl -sSf -X POST -H "Authorization: $A" -H 'Content-Type: image/png' --data-binary @- "$B/UserImage?userId=$id"
 done
 req $B/Users/Public | jq -c '.[].Name'
 sleep 20
 req "$B/Items?recursive=true&includeItemTypes=Movie" | jq .TotalRecordCount
+
+A="MediaBrowser Client=\"ci\", Device=\"tv\", DeviceId=\"tv\", Version=\"1\""
+req -X POST $B/Users/AuthenticateByName -d '{"Username":"Alain","Pw":""}' > /tmp/alain.json
+A="$A, Token=\"$(jq -r .AccessToken /tmp/alain.json)\""; ME=$(jq -r .User.Id /tmp/alain.json)
+IDS=($(req "$B/Items?userId=$ME&recursive=true&includeItemTypes=Movie&sortBy=SortName" | jq -r '.Items[].Id'))
+req -X POST "$B/UserPlayedItems/${IDS[1]}?userId=$ME" >/dev/null
+req -X POST "$B/UserFavoriteItems/${IDS[1]}?userId=$ME" >/dev/null
+req -X POST "$B/UserItems/${IDS[2]}/UserData?userId=$ME" -d '{"PlaybackPositionTicks":2400000000}' >/dev/null
