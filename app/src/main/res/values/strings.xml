@@ -699,4 +699,6 @@
     <string name="truehd">TrueHD</string>
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
+    <string name="hero_resume">Resume</string>
+    <string name="hero_details">More info</string>
 </resources>

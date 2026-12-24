@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/hero_height"
+    android:gravity="bottom"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/lb_browse_padding_start"
+    android:paddingEnd="@dimen/lb_browse_padding_end"
+    android:paddingBottom="16dp">
+
+    <org.jellyfin.androidtv.ui.AsyncImageView
+        android:id="@+id/logo"
+        android:layout_width="280dp"
+        android:layout_height="80dp"
+        android:scaleType="fitStart" />
+
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="@dimen/hero_text_width"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:shadowColor="@color/black"
+        android:shadowRadius="6"
+        android:textColor="@color/white"
+        android:textSize="34sp"
+        android:textStyle="bold"
+        tools:text="Title" />
+
+    <org.jellyfin.androidtv.ui.browsing.composable.inforow.BaseItemInfoRowView
+        android:id="@+id/info_row"
+        android:layout_width="wrap_content"
+        android:layout_height="20dp"
+        android:layout_marginTop="8dp" />
+
+    <TextView
+        android:id="@+id/overview"
+        android:layout_width="@dimen/hero_text_width"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:lineSpacingExtra="2dp"
+        android:maxLines="3"
+        android:shadowColor="@color/black"
+        android:shadowRadius="4"
+        android:textColor="@color/button_default_normal_text"
+        android:textSize="14sp"
+        tools:text="Overview" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/play"
+            style="@style/Button.Hero"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/ic_play"
+            android:nextFocusLeft="@id/play"
+            android:text="@string/lbl_play" />
+
+        <Button
+            android:id="@+id/details"
+            style="@style/Button.Hero"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:drawableStart="@drawable/ic_info"
+            android:nextFocusRight="@id/details"
+            android:text="@string/hero_details" />
+    </LinearLayout>
+</LinearLayout>

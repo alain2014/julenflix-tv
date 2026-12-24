@@ -710,4 +710,6 @@
     <string name="tv_provider_enabled_description">Mostrar canales y recomendaciones de Jellyfin en la pantalla de inicio de Android TV</string>
     <string name="tv_provider_enabled">Integrar con Android TV Home</string>
     <string name="lbl_3d">3D</string>
+    <string name="hero_resume">Continuar</string>
+    <string name="hero_details">Más información</string>
 </resources>

@@ -51,15 +51,19 @@ class BackgroundService(
 	private var _currentIndex = 0
 	private var _currentBackground = MutableStateFlow<ImageBitmap?>(null)
 	private var _blurBackground = MutableStateFlow(false)
+	private var _highlight = MutableStateFlow(false)
 	private var _enabled = MutableStateFlow(true)
 	val currentBackground get() = _currentBackground.asStateFlow()
 	val blurBackground get() = _blurBackground.asStateFlow()
+	val highlight get() = _highlight.asStateFlow()
 	val enabled get() = _enabled.asStateFlow()
 
 	/**
-	 * Use all available backdrops from [baseItem] as background.
+	 * Use all available backdrops from [baseItem] as background. When [highlight] is set only the first backdrop is used and it is shown
+	 * without blur or dimming, for screens where the backdrop is part of the content.
 	 */
-	fun setBackground(baseItem: BaseItemDto?) {
+	@JvmOverloads
+	fun setBackground(baseItem: BaseItemDto?, highlight: Boolean = false) {
 		val backdropBehavior = userPreferences[UserPreferences.backdropBehavior]
 
 		// Check if item is set and backgrounds are enabled
@@ -67,10 +71,12 @@ class BackgroundService(
 			return clearBackgrounds()
 
 		// Enable blur for backdrops
-		_blurBackground.value = backdropBehavior == BackdropBehavior.BACKDROP_WITH_BLUR
+		_blurBackground.value = backdropBehavior == BackdropBehavior.BACKDROP_WITH_BLUR && !highlight
+		_highlight.value = highlight
 
 		// Get all backdrop urls
 		val backdropUrls = (baseItem.itemBackdropImages + baseItem.parentBackdropImages)
+			.let { images -> if (highlight) images.take(1) else images }
 			.map { it.getUrl(api) }
 			.toSet()
 
@@ -91,6 +97,7 @@ class BackgroundService(
 
 		// Disable blur on splashscreen
 		_blurBackground.value = false
+		_highlight.value = false
 
 		// Manually grab the backdrop URL
 		val api = jellyfin.createApi(baseUrl = server.address)
@@ -122,6 +129,7 @@ class BackgroundService(
 
 	fun clearBackgrounds() {
 		loadBackgroundsJob?.cancel()
+		_highlight.value = false
 
 		// Re-enable backgrounds if disabled
 		_enabled.value = true
