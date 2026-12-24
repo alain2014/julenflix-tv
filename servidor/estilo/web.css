@@ -1,0 +1,41 @@
+/* Web de Jellyfin con los colores y el logo de Julenflix & Nahia. estilo.py cambia LOGO por logo.svg. */
+:root, [data-theme] {
+  --jf-palette-primary-main: #FFC107 !important;
+  --jf-palette-primary-light: #FFD54F !important;
+  --jf-palette-primary-dark: #D9A300 !important;
+  --jf-palette-primary-mainChannel: 255 193 7 !important;
+  --jf-palette-primary-contrastText: #141414 !important;
+  --jf-palette-secondary-main: #FFC107 !important;
+  --jf-palette-secondary-light: #FFD54F !important;
+  --jf-palette-secondary-dark: #D9A300 !important;
+  --jf-palette-secondary-mainChannel: 255 193 7 !important;
+  --jf-palette-secondary-contrastText: #141414 !important;
+  --jf-palette-background-default: #141414 !important;
+  --jf-palette-AppBar-defaultBg: #141414 !important;
+  --jf-card-borderRadius: .6em !important;
+}
+
+/* Logo en la barra de arriba y al cargar */
+.pageTitleWithDefaultLogo, .layout-tv .pageTitleWithDefaultLogo, .splashLogo {
+  background-image: url("LOGO") !important;
+}
+
+img[src*="icon-transparent"] {
+  content: url("LOGO");
+  width: 3.2em !important;
+  max-width: none !important;
+  height: 1.4em !important;
+}
+
+/* Un boton gris elegido con el teclado queda amarillo: texto oscuro para que se lea */
+.raised:focus, .fab:focus, a[data-role=button]:focus { color: #141414; }
+
+/* Pantalla de entrada: logo grande y centrado */
+#loginPage { background: radial-gradient(circle at 50% 0, #2b2510, #141414 60%); }
+#loginPage::before {
+  content: "";
+  display: block;
+  height: 7em;
+  margin: 1em auto 2em;
+  background: url("LOGO") center / contain no-repeat;
+}
