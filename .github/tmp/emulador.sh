@@ -31,20 +31,9 @@ go() { adb shell monkey -p $P -c android.intent.category.LEANBACK_LAUNCHER 1 >/d
 rec() { adb shell screenrecord --size 1280x720 --bit-rate 12000000 --time-limit $2 /data/local/tmp/$1.mp4 & RP=$!; sleep 2; }
 fin() { wait $RP; sleep 1; adb pull /data/local/tmp/$1.mp4 shots/$1.mp4; }
 adb logcat -c
-# calentar una vez para que la compilacion JIT no cuente
-go; sleep 20; adb shell am force-stop $P; sleep 3
-rec 1-perfiles 14; go; fin 1-perfiles
-adb shell am force-stop $P; sleep 3
-rec 2-saltar 10; go; sleep 2.5; k DPAD_CENTER; fin 2-saltar
-k DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_CENTER; shot 3-dentro 20
-k HOME; sleep 3
-rec 4-volver 8; go; fin 4-volver
-adb shell am force-stop $P; sleep 3
-rec 5-directo 18; go; fin 5-directo
+go; sleep 20; adb shell am force-stop $P; sleep 2; go; sleep 10
 adb logcat -d > shots/log.txt
 adb emu kill
 set +x
-for f in shots/*.mp4; do n=$(basename $f); echo "@@INI $n"; base64 -w 4000 $f; echo "@@FIN"; done
-for f in shots/*.png; do n=$(basename $f); docker cp -q $f jf:/tmp/s.png; docker exec jf /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -y -i /tmp/s.png -vf scale=1280:-2 /tmp/s.jpg; echo "@@INI $n.jpg"; docker exec jf base64 -w 4000 /tmp/s.jpg; echo "@@FIN"; done
-echo "@@LOG"; grep -E "FATAL|AndroidRuntime|ntro|SoundPool|Opening next|StartupActivity|Skipped .* frames" shots/log.txt | head -120
+echo "@@LOG"; grep -iE "FATAL|intro|sound|OggExtractor|AudioTrack|Opening next" shots/log.txt | tail -60
 true
