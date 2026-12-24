@@ -7,8 +7,10 @@ IMG="system-images;android-34;android-tv;x86"
 yes | sdkmanager --licenses >/dev/null
 sdkmanager "$IMG" emulator platform-tools >/dev/null
 echo no | avdmanager create avd -n tv -k "$IMG" -d tv_1080p --force
+mkdir -p ~/.android; [ -f ~/.android/adbkey ] || adb keygen ~/.android/adbkey
+adb start-server
 emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > shots/emulador.txt 2>&1 &
-timeout 90 adb wait-for-device || { cat shots/emulador.txt; exit 1; }
+timeout 90 adb wait-for-device || { tail -30 shots/emulador.txt; exit 1; }
 timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
 sleep 30
 wait $SRV || { cat shots/servidor.txt; exit 1; }
