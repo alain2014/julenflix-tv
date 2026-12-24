@@ -19,6 +19,7 @@ import androidx.compose.ui.res.colorResource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.androidtv.R
+import timber.log.Timber
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.pow
@@ -50,7 +51,7 @@ private val YELLOW = Color(0xFFFFC107)
 
 // Longest wait for the screen behind the animation before starting, loading it later could cause stutters
 private val CONTENT_TIMEOUT = 600.milliseconds
-private val SOUND_TIMEOUT = 500.milliseconds
+private val SOUND_TIMEOUT = 1500.milliseconds
 
 private const val NANOS_PER_SECOND = 1_000_000_000f
 
@@ -78,11 +79,12 @@ fun IntroScreen(
 
 		val sound = IntroSound(context)
 		try {
-			val soundLoaded = withTimeoutOrNull(SOUND_TIMEOUT) { sound.awaitLoaded() } == true
+			val soundLoaded = withTimeoutOrNull(SOUND_TIMEOUT) { sound.awaitLoaded() }
+			if (soundLoaded == null) Timber.w("The intro sound took too long to load")
 			withTimeoutOrNull(CONTENT_TIMEOUT) { snapshotFlow { state.contentReady }.first { it } }
 
 			state.onStarted()
-			if (soundLoaded && !state.skipped) sound.play()
+			if (soundLoaded == true && !state.skipped) sound.play()
 			playUntilLogo(state)
 			if (state.skipped) sound.stop()
 

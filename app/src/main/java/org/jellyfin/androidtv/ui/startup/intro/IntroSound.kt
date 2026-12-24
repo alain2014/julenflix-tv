@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Sound of the opening animation. The hits in the sound match the timings in [IntroTimings], both have to be changed
- * together. The sound is generated with branding/intro_sonido.py.
+ * together. The sound is generated with branding/intro_sonido.py and it's a WAV file so it loads without a decoder.
  */
 internal class IntroSound(context: Context) {
 	companion object {

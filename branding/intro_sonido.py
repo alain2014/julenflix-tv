@@ -1,6 +1,6 @@
-# Genera el sonido de la animación de arranque (app/src/main/res/raw/intro.ogg).
+# Genera el sonido de la animación de arranque (app/src/main/res/raw/intro.wav).
 # Los golpes van en 0,45 s y 0,80 s, igual que en IntroTimings (IntroScreen.kt).
-# Uso: python3 intro_sonido.py && ffmpeg -i jn.wav -c:a libvorbis -q:a 5 ../app/src/main/res/raw/intro.ogg
+# Uso: python3 intro_sonido.py && mv jn.wav ../app/src/main/res/raw/intro.wav
 import numpy as np, wave
 R=48000;N=int(R*3.6);rng=np.random.default_rng(7)
 L=np.zeros((N,2))
