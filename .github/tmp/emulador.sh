@@ -15,7 +15,7 @@ timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")
 sleep 30
 wait $SRV || { cat shots/servidor.txt; exit 1; }
 P=com.julenflix.tv.debug
-adb install -r $(find app/build/outputs/apk/debug -name '*.apk' | head -1)
+adb install -r apks/A.apk
 SID=$(curl -s http://localhost:8096/System/Info/Public | jq -r .Id | sed -E 's/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/')
 uu() { sed -E "s/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/"; }
 AID=$(jq -r .User.Id /tmp/alain.json | uu); ATK=$(jq -r .AccessToken /tmp/alain.json); ATAG=$(jq -r .User.PrimaryImageTag /tmp/alain.json)
@@ -28,33 +28,23 @@ shot() { sleep ${2:-2}; adb exec-out screencap -p > shots/$1.png; }
 k() { for x in "$@"; do adb shell input keyevent KEYCODE_$x; sleep 0.7; done; }
 adb shell cmd locale set-app-locales $P --locales es-ES
 adb logcat -c
-adb shell monkey -p $P -c android.intent.category.LEANBACK_LAUNCHER 1
-sleep 25
-k DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT; shot 01-perfiles
-k DPAD_CENTER; shot 02-inicio 25
-k DPAD_RIGHT; shot 03-info
-k DPAD_RIGHT DPAD_RIGHT DPAD_LEFT DPAD_LEFT; shot 04-vuelta-play
-k DPAD_DOWN; shot 05-fila1 3
-k DPAD_DOWN DPAD_RIGHT; shot 06-fila2 3
-k DPAD_DOWN; shot 07-fila3 3
-k DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot 08-ultima 3
-k DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP; shot 09-barra 3
-k DPAD_DOWN; shot 10-hero-otra-vez 3
-k DPAD_RIGHT DPAD_CENTER; shot 11-detalle 10
-k BACK; shot 12-atras 10
-k DPAD_CENTER; shot 13-reproducir 15
-k BACK; shot 14-tras-reproducir 10
-. /tmp/fn.sh; COS=$(cat /tmp/cosmos)
-otra() { adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LEANBACK_LAUNCHER 1; sleep 15; k DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_CENTER; sleep 20; }
-visto $(id Sintel); visto $COS DELETE
-curl -sS -X POST -H "Authorization: $A" -H 'Content-Type: application/json' "$B/UserItems/$COS/UserData?userId=$ME" -d '{"PlaybackPositionTicks":2400000000}' -o /dev/null
-otra; shot 15-continuar
-k DPAD_CENTER; sleep 12; k DPAD_UP; shot 16-continuar-play 1
-visto $COS
-S=$(id "Pioneer One" Series); visto $S DELETE
-visto $(curl -sS -H "Authorization: $A" "$B/Shows/$S/Episodes?userId=$ME" | jq -r '.Items[0].Id')
-otra; shot 17-serie
-k DPAD_CENTER; sleep 12; k DPAD_UP; shot 18-serie-play 1
+tanda() {
+  V=$1
+  adb shell am force-stop $P
+  adb shell monkey -p $P -c android.intent.category.LEANBACK_LAUNCHER 1
+  sleep 25
+  k DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT; shot $V-1-perfiles
+  k DPAD_CENTER; shot $V-2-inicio 25
+  k DPAD_DOWN; shot $V-3-fila1 3
+  k DPAD_DOWN DPAD_RIGHT; shot $V-4-fila2 3
+  k DPAD_CENTER; shot $V-5-detalle 12
+  k BACK; sleep 8
+  k DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP; shot $V-6-barra 3
+  k DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; shot $V-7-barra-boton 10
+}
+tanda A
+adb install -r apks/B.apk
+tanda B
 adb logcat -d | grep -iE "AndroidRuntime|jellyfin" | tail -500 > shots/log.txt
 adb emu kill
 set +x
