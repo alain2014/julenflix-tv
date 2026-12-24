@@ -1,18 +1,21 @@
 set -x
 mkdir -p shots
+export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
+bash .github/tmp/servidor.sh > shots/servidor.txt 2>&1 & SRV=$!
 export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
 IMG="system-images;android-34;android-tv;x86"
 yes | sdkmanager --licenses >/dev/null
 sdkmanager "$IMG" emulator platform-tools >/dev/null
 echo no | avdmanager create avd -n tv -k "$IMG" -d tv_1080p --force
-emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 &
-adb wait-for-device
-timeout 600 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
-adb root; sleep 3; adb wait-for-device
+emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > shots/emulador.txt 2>&1 &
+timeout 90 adb wait-for-device || { cat shots/emulador.txt; exit 1; }
+timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+adb root; sleep 3; timeout 60 adb wait-for-device
 adb shell 'setprop persist.sys.locale es-ES; stop; sleep 2; start'
 sleep 15
 timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
 sleep 30
+wait $SRV || { cat shots/servidor.txt; exit 1; }
 P=com.julenflix.tv.debug
 adb install -r $(find app/build/outputs/apk/debug -name '*.apk' | head -1)
 SID=$(curl -s http://localhost:8096/System/Info/Public | jq -r .Id | sed -E 's/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/')
