@@ -35,5 +35,5 @@ go; sleep 20; adb shell am force-stop $P; sleep 2; go; sleep 10
 adb logcat -d > shots/log.txt
 adb emu kill
 set +x
-echo "@@LOG"; grep -iE "FATAL|intro|sound|OggExtractor|AudioTrack|Opening next" shots/log.txt | tail -60
+echo "@@LOG"; P2=$(grep -E "Start proc .*julenflix" shots/log.txt | sed -E "s/.*Start proc ([0-9]+):.*/\1/" | tail -1); grep -E " $P2 " shots/log.txt | head -150; adb shell dumpsys media.metrics 2>/dev/null | grep -i julenflix | tail
 true
