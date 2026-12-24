@@ -19,7 +19,7 @@ req -X POST $B/Startup/User -d '{"Name":"admin","Password":"admin"}'
 req -X POST $B/Startup/Complete
 T=$(req -X POST $B/Users/AuthenticateByName -d '{"Username":"admin","Pw":"admin"}' | jq -r .AccessToken)
 A="$A, Token=\"$T\""
-req -X POST "$B/Library/VirtualFolders?name=Peliculas&collectionType=movies&refreshLibrary=true" -d '{"LibraryOptions":{"PathInfos":[{"Path":"/media"}],"EnableRealtimeMonitor":false}}'
+req -X POST "$B/Library/VirtualFolders?name=Peliculas&collectionType=movies&refreshLibrary=true" -d '{"LibraryOptions":{"Enabled":true,"PathInfos":[{"Path":"/media"}],"EnableRealtimeMonitor":false}}'
 for u in Julen:royalblue Rayo:darkslateblue Nahia:hotpink Alain:gray Ainhoa:tan; do
   n=${u%:*}; c=${u#*:}
   U=$(req -X POST $B/Users/New -d "{\"Name\":\"$n\",\"Password\":\"\"}")
@@ -30,8 +30,14 @@ for u in Julen:royalblue Rayo:darkslateblue Nahia:hotpink Alain:gray Ainhoa:tan;
   base64 -w0 /tmp/$n.png | curl -sSf -X POST -H "Authorization: $A" -H 'Content-Type: image/png' --data-binary @- "$B/UserImage?userId=$id"
 done
 req $B/Users/Public | jq -c '.[].Name'
-sleep 20
-req "$B/Items?recursive=true&includeItemTypes=Movie" | jq .TotalRecordCount
+req -X POST $B/Library/Refresh
+n=0
+for i in $(seq 40); do
+  n=$(req "$B/Items?recursive=true&includeItemTypes=Movie" | jq .TotalRecordCount)
+  [ "$n" -ge 8 ] && break
+  sleep 3
+done
+if [ "$n" -lt 8 ]; then req $B/Library/VirtualFolders | jq -c .; docker exec jf ls -laR /media; docker logs jf 2>&1 | tail -80; exit 1; fi
 
 A="MediaBrowser Client=\"ci\", Device=\"tv\", DeviceId=\"tv\", Version=\"1\""
 req -X POST $B/Users/AuthenticateByName -d '{"Username":"Alain","Pw":""}' > /tmp/alain.json
