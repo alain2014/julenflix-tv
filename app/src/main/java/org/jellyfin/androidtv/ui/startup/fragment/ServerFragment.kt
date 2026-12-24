@@ -152,7 +152,9 @@ class ServerFragment : Fragment() {
 	 */
 	private fun updateActionsVisibility() {
 		val binding = _binding ?: return
-		val visible = binding.actionsContainer.hasFocus() || startupViewModel.users.value.isEmpty()
+		// Check the buttons themselves because the container still reports having focus when a button is losing it
+		val focused = binding.addUserButton.isFocused || binding.serverButton.isFocused
+		val visible = focused || startupViewModel.users.value.isEmpty()
 
 		binding.actionsContainer.animate().alpha(if (visible) 1f else 0f).setDuration(ACTIONS_FADE_DURATION)
 		binding.actionsHint.animate().alpha(if (visible) 0f else ACTIONS_HINT_ALPHA).setDuration(ACTIONS_FADE_DURATION)
