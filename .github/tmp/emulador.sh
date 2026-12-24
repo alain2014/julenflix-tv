@@ -10,10 +10,6 @@ echo no | avdmanager create avd -n tv -k "$IMG" -d tv_1080p --force
 emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > shots/emulador.txt 2>&1 &
 timeout 90 adb wait-for-device || { cat shots/emulador.txt; exit 1; }
 timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
-adb root; sleep 3; timeout 60 adb wait-for-device
-adb shell 'setprop persist.sys.locale es-ES; stop; sleep 2; start'
-sleep 15
-timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
 sleep 30
 wait $SRV || { cat shots/servidor.txt; exit 1; }
 P=com.julenflix.tv.debug
@@ -26,6 +22,7 @@ adb shell run-as $P mkdir -p files
 adb shell run-as $P cp /data/local/tmp/store.json files/authentication_store.json
 shot() { sleep ${2:-2}; adb exec-out screencap -p > shots/$1.png; }
 k() { for x in "$@"; do adb shell input keyevent KEYCODE_$x; sleep 0.7; done; }
+adb shell cmd locale set-app-locales $P --locales es-ES
 adb logcat -c
 adb shell monkey -p $P -c android.intent.category.LEANBACK_LAUNCHER 1
 shot 01-perfiles 25
@@ -44,4 +41,11 @@ k DPAD_RIGHT DPAD_RIGHT; shot 13-biblioteca-foco 3
 k DPAD_CENTER; shot 14-detalle 10
 adb logcat -d | grep -iE "AndroidRuntime|jellyfin" | tail -500 > shots/log.txt
 adb emu kill
+set +x
+for f in shots/*.png; do
+  n=$(basename $f .png); docker cp -q $f jf:/tmp/s.png
+  docker exec jf /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -y -i /tmp/s.png -vf scale=1280:-2 -q:v 4 /tmp/s.jpg
+  echo "@@INI $n"; docker exec jf base64 -w 4000 /tmp/s.jpg; echo "@@FIN"
+done
+echo "@@LOG"; grep -E "FATAL|AndroidRuntime" shots/log.txt | head -40
 true
