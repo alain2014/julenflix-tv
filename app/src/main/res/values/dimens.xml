@@ -12,4 +12,7 @@
     <fraction name="lb_focus_zoom_factor_large">@fraction/card_scale_focus</fraction>
     <!-- Full width of a UserCardView: 140dp picture with 10dp padding on both sides -->
     <dimen name="user_card_width">160dp</dimen>
+    <!-- Featured item in the home screen -->
+    <dimen name="hero_height">270dp</dimen>
+    <dimen name="hero_text_width">460dp</dimen>
 </resources>

@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import androidx.leanback.app.RowsSupportFragment
+import androidx.leanback.widget.BaseGridView
+import androidx.leanback.widget.ClassPresenterSelector
 import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.OnItemViewClickedListener
 import androidx.leanback.widget.OnItemViewSelectedListener
@@ -14,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
@@ -24,6 +27,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.constant.CustomMessage
 import org.jellyfin.androidtv.constant.HomeSectionType
@@ -51,9 +55,11 @@ import org.jellyfin.androidtv.ui.presentation.CardPresenter
 import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
 import org.jellyfin.androidtv.ui.presentation.PositionableListRowPresenter
 import org.jellyfin.androidtv.util.KeyProcessor
+import org.jellyfin.androidtv.util.PlaybackHelper
 import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.sockets.subscribe
+import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.LibraryChangedMessage
 import org.jellyfin.sdk.model.api.UserDataChangedMessage
 import org.koin.android.ext.android.inject
@@ -74,8 +80,10 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private val customMessageRepository by inject<CustomMessageRepository>()
 	private val navigationRepository by inject<NavigationRepository>()
 	private val itemLauncher by inject<ItemLauncher>()
+	private val playbackHelper by inject<PlaybackHelper>()
 	private val keyProcessor by inject<KeyProcessor>()
 
+	private val heroRepository by lazy { HeroRepository(api) }
 	private val helper by lazy { HomeFragmentHelper(requireContext(), userRepository, userPreferences) }
 
 	// Data
@@ -90,7 +98,10 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 
-		adapter = MutableObjectAdapter<Row>(PositionableListRowPresenter())
+		adapter = MutableObjectAdapter<Row>(ClassPresenterSelector().apply {
+			addClassPresenter(HeroRow::class.java, HeroRowPresenter(api, ::playHero, ::showHeroDetails))
+			addClassPresenter(ListRow::class.java, PositionableListRowPresenter())
+		})
 
 		lifecycleScope.launch(Dispatchers.IO) {
 			val currentUser = withTimeout(30.seconds) {
@@ -124,9 +135,20 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				HomeSectionType.NONE -> Unit
 			}
 
+			// Load the featured item before adding any rows, otherwise it would push down the row that already received focus
+			val featuredItem = runCatching {
+				withTimeoutOrNull(HERO_TIMEOUT) { heroRepository.getFeaturedItem() }
+			}.onFailure { err ->
+				if (err is CancellationException) throw err
+				Timber.w(err, "Unable to load the featured item")
+			}.getOrNull()
+
 			// Add sections to layout
 			withContext(Dispatchers.Main) {
 				val cardPresenter = CardPresenter()
+
+				@Suppress("UNCHECKED_CAST")
+				if (featuredItem != null) (adapter as MutableObjectAdapter<Row>).add(HeroRow(featuredItem))
 
 				// Add rows in order
 				notificationsRow.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
@@ -179,6 +201,36 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 
 		// Subscribe to Audio messages
 		mediaManager.addAudioEventListener(this)
+	}
+
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+
+		// Show the selected row at the top of the screen, so the featured item is either completely visible or not at all
+		verticalGridView?.apply {
+			itemAlignmentOffset = 0
+			itemAlignmentOffsetPercent = BaseGridView.ITEM_ALIGN_OFFSET_PERCENT_DISABLED
+			windowAlignmentOffset = 0
+			windowAlignmentOffsetPercent = BaseGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED
+			windowAlignment = BaseGridView.WINDOW_ALIGN_BOTH_EDGE
+		}
+	}
+
+	private fun playHero(item: BaseItemDto) {
+		lifecycleScope.launch {
+			val itemId = runCatching {
+				withContext(Dispatchers.IO) { heroRepository.getPlayableItemId(item) }
+			}.onFailure { err ->
+				if (err is CancellationException) throw err
+				Timber.w(err, "Unable to find the next episode of the featured item")
+			}.getOrDefault(item.id)
+
+			playbackHelper.retrieveAndPlay(itemId, false, requireContext())
+		}
+	}
+
+	private fun showHeroDetails(item: BaseItemDto) {
+		navigationRepository.navigate(Destinations.itemDetails(item.id))
 	}
 
 	override fun onKey(v: View?, keyCode: Int, event: KeyEvent?): Boolean {
@@ -272,7 +324,11 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			rowViewHolder: RowPresenter.ViewHolder?,
 			row: Row?,
 		) {
-			if (item !is BaseRowItem) {
+			if (row is HeroRow) {
+				currentItem = null
+				currentRow = null
+				backgroundService.setBackground(row.item, highlight = true)
+			} else if (item !is BaseRowItem) {
 				currentItem = null
 				//fill in default background
 				backgroundService.clearBackgrounds()
@@ -286,5 +342,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				backgroundService.setBackground(item.baseItem)
 			}
 		}
+	}
+
+	companion object {
+		private val HERO_TIMEOUT = 5.seconds
 	}
 }

@@ -66,5 +66,6 @@
     <!-- Card Background Color -->
     <color name="lb_basic_card_info_bg_color">@color/grey</color>
 
+    <color name="hero_button_background">#99505050</color>
     <color name="background_filter">#94101010</color>
 </resources>
