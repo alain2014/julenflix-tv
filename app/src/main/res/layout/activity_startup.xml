@@ -23,4 +23,12 @@
         android:id="@+id/screensaver"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/intro"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:descendantFocusability="blocksDescendants"
+        android:focusable="false"
+        android:visibility="gone" />
 </RelativeLayout>
