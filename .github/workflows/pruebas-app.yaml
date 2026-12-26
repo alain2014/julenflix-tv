@@ -1,0 +1,32 @@
+name: Pruebas / App
+
+# Compila la app de la tele antes de unir un cambio, sin publicar nada.
+
+on:
+  pull_request:
+    paths-ignore:
+      - "servidor/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Compilar el APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Preparar Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tools-versions
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Compilar el APK
+        run: ./gradlew assembleRelease
