@@ -1,0 +1,24 @@
+name: Pruebas / Servidor
+
+# Comprueba los scripts del portátil antes de unir un cambio.
+
+on:
+  pull_request:
+    paths:
+      - "servidor/**"
+      - ".github/workflows/pruebas-servidor.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  servidor:
+    name: Probar los scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Pruebas de ordenar.py
+        run: python3 -m unittest discover -v servidor
+      - name: Sintaxis de actualizar.sh
+        run: bash -n servidor/actualizar.sh
