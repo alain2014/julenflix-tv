@@ -712,4 +712,14 @@
     <string name="lbl_3d">3D</string>
     <string name="hero_resume">Continuar</string>
     <string name="hero_details">Más información</string>
+    <string name="pin_set">Poner PIN</string>
+    <string name="pin_change">Cambiar PIN</string>
+    <string name="pin_remove">Quitar PIN</string>
+    <string name="pin_enter">PIN de %1$s</string>
+    <string name="pin_choose">Elige un PIN de 4 cifras para %1$s</string>
+    <string name="pin_repeat">Repite el PIN</string>
+    <string name="pin_wrong">PIN incorrecto, prueba otra vez</string>
+    <string name="pin_mismatch">No coinciden, empieza de nuevo</string>
+    <string name="pin_erase">Borrar</string>
+    <string name="pin_use_picker">Este perfil tiene PIN, entra desde la pantalla de perfiles</string>
 </resources>
