@@ -13,7 +13,8 @@ class AuthenticationPreferences(context: Context) : SharedPreferenceStore(
 ) {
 	companion object {
 		// Preferences
-		val autoLoginUserBehavior = enumPreference("auto_login_user_behavior", UserSelectBehavior.LAST_USER)
+		// Julenflix: always ask who is watching, so the kids do not end up in an adult profile
+		val autoLoginUserBehavior = enumPreference("auto_login_user_behavior", UserSelectBehavior.DISABLED)
 		val autoLoginServerId = stringPreference("auto_login_server_id", "")
 		val autoLoginUserId = stringPreference("auto_login_user_id", "")
 
