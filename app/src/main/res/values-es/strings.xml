@@ -722,4 +722,6 @@
     <string name="pin_mismatch">No coinciden, empieza de nuevo</string>
     <string name="pin_erase">Borrar</string>
     <string name="pin_use_picker">Este perfil tiene PIN, entra desde la pantalla de perfiles</string>
+    <string name="server_off_title">El portátil está apagado o no responde</string>
+    <string name="server_off_message">Enciéndelo y espera un par de minutos, los perfiles salen solos.\nSi ya está encendido, abre Ubuntu.</string>
 </resources>

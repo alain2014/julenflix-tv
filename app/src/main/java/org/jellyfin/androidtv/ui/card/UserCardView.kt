@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -117,11 +119,19 @@ class UserCardView @JvmOverloads constructor(
 	var image by mutableStateOf<String?>(null)
 	var locked by mutableStateOf(false)
 	private var focused by mutableStateOf(false)
+	private var imageAttempt by mutableIntStateOf(0)
 
 	init {
 		isFocusable = true
 		descendantFocusability = FOCUS_BLOCK_DESCENDANTS
 		if (AndroidVersion.isAtLeastO) defaultFocusHighlightEnabled = false
+	}
+
+	/**
+	 * Load the image again, because a failed request is not retried when the server becomes available.
+	 */
+	fun reloadImage() {
+		imageAttempt++
 	}
 
 	fun setPopupMenu(init: MenuBuilder.() -> Unit) {
@@ -158,11 +168,13 @@ class UserCardView @JvmOverloads constructor(
 
 		UserCard(
 			image = {
-				ProfilePicture(
-					url = image,
-					iconPadding = PaddingValues(32.dp),
-					modifier = Modifier.fillMaxSize()
-				)
+				key(imageAttempt) {
+					ProfilePicture(
+						url = image,
+						iconPadding = PaddingValues(32.dp),
+						modifier = Modifier.fillMaxSize()
+					)
+				}
 			},
 			name = {
 				Row(

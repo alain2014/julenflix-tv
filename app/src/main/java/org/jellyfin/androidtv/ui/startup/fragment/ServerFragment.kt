@@ -11,7 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.children
 import androidx.core.view.isGone
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
@@ -69,6 +71,7 @@ class ServerFragment : Fragment() {
 	private val backgroundService: BackgroundService by inject()
 	private val profilePinStore: ProfilePinStore by inject()
 	private var pinRequest by mutableStateOf<ProfilePinRequest?>(null)
+	private var serverAvailable = true
 	private var _binding: FragmentServerBinding? = null
 	private val binding get() = _binding!!
 
@@ -83,6 +86,7 @@ class ServerFragment : Fragment() {
 		}
 
 		_binding = FragmentServerBinding.inflate(inflater, container, false)
+		serverAvailable = true
 
 		val userAdapter = UserAdapter(
 			requireContext(),
@@ -145,8 +149,7 @@ class ServerFragment : Fragment() {
 			.onEach { users ->
 				userAdapter.items = users
 
-				binding.users.isFocusable = users.any()
-				binding.noUsersWarning.isVisible = users.isEmpty()
+				updateContent()
 
 				// The grid view always fills its width, so limit it to the size of its items to keep them centered
 				if (users.isNotEmpty()) {
@@ -158,6 +161,11 @@ class ServerFragment : Fragment() {
 				binding.root.requestFocus()
 				updateActionsVisibility()
 			}.launchIn(viewLifecycleOwner.lifecycleScope)
+
+		startupViewModel.watchAvailability(server)
+			.flowWithLifecycle(viewLifecycleOwner.lifecycle, Lifecycle.State.RESUMED)
+			.onEach { available -> onAvailabilityChange(server, available) }
+			.launchIn(viewLifecycleOwner.lifecycleScope)
 
 		binding.addUserButton.setOnFocusChangeListener { _, _ -> updateActionsVisibility() }
 		binding.serverButton.setOnFocusChangeListener { _, _ -> updateActionsVisibility() }
@@ -180,6 +188,35 @@ class ServerFragment : Fragment() {
 		super.onDestroyView()
 
 		_binding = null
+	}
+
+	/**
+	 * Show the users, or a message to turn on the server when it doesn't respond.
+	 */
+	private fun updateContent() {
+		val hasUsers = startupViewModel.users.value.isNotEmpty()
+
+		binding.title.setText(if (serverAvailable) R.string.who_is_watching else R.string.server_off_title)
+		binding.users.isFocusable = hasUsers
+		binding.users.isInvisible = !serverAvailable
+		binding.noUsersWarning.isVisible = serverAvailable && !hasUsers
+		binding.serverOffWarning.isVisible = !serverAvailable
+	}
+
+	private fun onAvailabilityChange(server: Server, available: Boolean) {
+		if (available == serverAvailable) return
+		serverAvailable = available
+
+		// Move the focus between the users and the message, unless it's on one of the buttons
+		val moveFocus = binding.users.hasFocus() || binding.serverOffWarning.isFocused
+		updateContent()
+		if (moveFocus) (if (available) binding.users else binding.serverOffWarning).requestFocus()
+		updateActionsVisibility()
+
+		if (available) {
+			startupViewModel.loadUsers(server)
+			binding.users.children.filterIsInstance<UserCardView>().forEach(UserCardView::reloadImage)
+		}
 	}
 
 	/**
