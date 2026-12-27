@@ -19,10 +19,12 @@ import org.jellyfin.androidtv.auth.store.AuthenticationStore
 import org.jellyfin.androidtv.util.sdk.toServer
 import org.jellyfin.sdk.Jellyfin
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.HttpClientOptions
 import org.jellyfin.sdk.api.client.exception.ApiClientException
 import org.jellyfin.sdk.api.client.exception.InvalidContentException
 import org.jellyfin.sdk.api.client.extensions.brandingApi
 import org.jellyfin.sdk.api.client.extensions.systemApi
+import org.jellyfin.sdk.api.client.extensions.userApi
 import org.jellyfin.sdk.discovery.RecommendedServerInfo
 import org.jellyfin.sdk.discovery.RecommendedServerInfoScore
 import org.jellyfin.sdk.model.ServerVersion
@@ -32,6 +34,7 @@ import org.jellyfin.sdk.model.serializer.toUUID
 import timber.log.Timber
 import java.time.Instant
 import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Repository to maintain servers.
@@ -50,6 +53,11 @@ interface ServerRepository {
 	suspend fun getServer(id: UUID, eagerUpdate: Boolean = false): Server?
 	suspend fun updateServer(server: Server, force: Boolean = false): Boolean
 	suspend fun deleteServer(server: UUID): Boolean
+
+	/**
+	 * Check if the server responds right now. Uses short timeouts because the server is expected to be in the local network.
+	 */
+	suspend fun isAvailable(server: Server): Boolean
 
 	companion object {
 		val minimumServerVersion = Jellyfin.minimumVersion.copy(build = null)
@@ -242,7 +250,25 @@ class ServerRepositoryImpl(
 		return success
 	}
 
+	override suspend fun isAvailable(server: Server): Boolean = withContext(Dispatchers.IO) {
+		val api = jellyfin.createApi(server.address, httpClientOptions = availabilityHttpClientOptions)
+
+		try {
+			// The system info can't be used because the server already returns it while it's still starting
+			api.userApi.getPublicUsers()
+			true
+		} catch (err: ApiClientException) {
+			Timber.w(err, "Server ${server.id} is not available")
+			false
+		}
+	}
+
 	// Helper functions
+	private val availabilityHttpClientOptions = HttpClientOptions(
+		connectTimeout = 3.seconds,
+		requestTimeout = 5.seconds,
+	)
+
 	private fun AuthenticationStoreServer.asServer(id: UUID) = Server(
 		id = id,
 		name = name,

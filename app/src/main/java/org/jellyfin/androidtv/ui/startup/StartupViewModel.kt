@@ -3,9 +3,12 @@ package org.jellyfin.androidtv.ui.startup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,6 +23,7 @@ import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.auth.repository.ServerUserRepository
 import org.jellyfin.androidtv.auth.store.AuthenticationPreferences
 import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 
 class StartupViewModel(
 	private val serverRepository: ServerRepository,
@@ -27,6 +31,14 @@ class StartupViewModel(
 	private val authenticationRepository: AuthenticationRepository,
 	private val authenticationPreferences: AuthenticationPreferences,
 ) : ViewModel() {
+	companion object {
+		// The TV may need a moment to connect to the network after waking up, so a single failure doesn't count
+		private const val UNAVAILABLE_AFTER_FAILURES = 2
+		private val FIRST_RETRY_INTERVAL = 1.seconds
+		private val UNAVAILABLE_CHECK_INTERVAL = 4.seconds
+		private val AVAILABLE_CHECK_INTERVAL = 15.seconds
+	}
+
 	val storedServers = serverRepository.storedServers
 	val discoveredServers = serverRepository.discoveredServers
 
@@ -57,6 +69,25 @@ class StartupViewModel(
 			_users.value = (storedUsers + publicUsers).sortedWith(userComparator)
 		}
 	}
+
+	/**
+	 * Keep checking if the server responds for as long as the flow is collected.
+	 */
+	fun watchAvailability(server: Server): Flow<Boolean> = flow {
+		var failures = 0
+
+		while (true) {
+			if (serverRepository.isAvailable(server)) {
+				failures = 0
+				emit(true)
+				delay(AVAILABLE_CHECK_INTERVAL)
+			} else {
+				failures++
+				if (failures >= UNAVAILABLE_AFTER_FAILURES) emit(false)
+				delay(if (failures < UNAVAILABLE_AFTER_FAILURES) FIRST_RETRY_INTERVAL else UNAVAILABLE_CHECK_INTERVAL)
+			}
+		}
+	}.distinctUntilChanged()
 
 	fun addServer(address: String) = serverRepository.addServer(address)
 

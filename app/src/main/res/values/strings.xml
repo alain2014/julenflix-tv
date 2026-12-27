@@ -711,4 +711,6 @@
     <string name="pin_mismatch">The PINs don\'t match, start again</string>
     <string name="pin_erase">Erase</string>
     <string name="pin_use_picker">This profile has a PIN, choose it from the profiles screen</string>
+    <string name="server_off_title">The laptop is off or not responding</string>
+    <string name="server_off_message">Turn it on and wait a couple of minutes, the profiles will show up by themselves.\nIf it\'s already on, open Ubuntu.</string>
 </resources>
