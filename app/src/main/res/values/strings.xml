@@ -701,4 +701,14 @@
     <string name="truehd_atmos">TrueHD Atmos</string>
     <string name="hero_resume">Resume</string>
     <string name="hero_details">More info</string>
+    <string name="pin_set">Set PIN</string>
+    <string name="pin_change">Change PIN</string>
+    <string name="pin_remove">Remove PIN</string>
+    <string name="pin_enter">PIN for %1$s</string>
+    <string name="pin_choose">Choose a 4-digit PIN for %1$s</string>
+    <string name="pin_repeat">Repeat the PIN</string>
+    <string name="pin_wrong">Wrong PIN, try again</string>
+    <string name="pin_mismatch">The PINs don\'t match, start again</string>
+    <string name="pin_erase">Erase</string>
+    <string name="pin_use_picker">This profile has a PIN, choose it from the profiles screen</string>
 </resources>

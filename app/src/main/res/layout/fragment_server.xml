@@ -119,4 +119,14 @@
         app:layout_constraintEnd_toEndOf="@id/actions_container"
         app:layout_constraintStart_toStartOf="@id/actions_container"
         tools:text="This is the login disclaimer." />
+
+    <!-- Only used to show the PIN dialog in its own window -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/pin_dialog"
+        android:layout_width="1px"
+        android:layout_height="1px"
+        android:descendantFocusability="blocksDescendants"
+        android:focusable="false"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

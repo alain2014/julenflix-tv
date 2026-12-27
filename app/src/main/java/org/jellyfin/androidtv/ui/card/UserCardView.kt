@@ -12,15 +12,18 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -35,9 +38,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.LocalTextStyle
 import org.jellyfin.androidtv.ui.base.ProfilePicture
@@ -108,6 +115,7 @@ class UserCardView @JvmOverloads constructor(
 ) : AbstractComposeView(context, attrs, defStyleAttr) {
 	var name by mutableStateOf<String?>(null)
 	var image by mutableStateOf<String?>(null)
+	var locked by mutableStateOf(false)
 	private var focused by mutableStateOf(false)
 
 	init {
@@ -157,10 +165,21 @@ class UserCardView @JvmOverloads constructor(
 				)
 			},
 			name = {
-				Text(
-					text = name.orEmpty(),
-					maxLines = 1
-				)
+				Row(
+					horizontalArrangement = Arrangement.spacedBy(6.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					if (locked) Icon(
+						imageVector = ImageVector.vectorResource(R.drawable.ic_lock),
+						contentDescription = null,
+						modifier = Modifier.size(15.dp),
+					)
+
+					Text(
+						text = name.orEmpty(),
+						maxLines = 1
+					)
+				}
 			},
 			modifier = Modifier
 				.padding(horizontal = 10.dp, vertical = 12.dp)

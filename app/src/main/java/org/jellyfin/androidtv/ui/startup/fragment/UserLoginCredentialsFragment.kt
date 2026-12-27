@@ -20,12 +20,17 @@ import org.jellyfin.androidtv.auth.model.RequireSignInState
 import org.jellyfin.androidtv.auth.model.ServerUnavailableState
 import org.jellyfin.androidtv.auth.model.ServerVersionNotSupported
 import org.jellyfin.androidtv.auth.repository.ServerRepository
+import org.jellyfin.androidtv.auth.store.ProfilePinStore
 import org.jellyfin.androidtv.databinding.FragmentUserLoginCredentialsBinding
+import org.jellyfin.androidtv.ui.startup.StartupViewModel
 import org.jellyfin.androidtv.ui.startup.UserLoginViewModel
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class UserLoginCredentialsFragment : Fragment() {
 	private val userLoginViewModel: UserLoginViewModel by activityViewModel()
+	private val startupViewModel: StartupViewModel by activityViewModel()
+	private val profilePinStore: ProfilePinStore by inject()
 	private var _binding: FragmentUserLoginCredentialsBinding? = null
 	private val binding get() = _binding!!
 
@@ -105,8 +110,14 @@ class UserLoginCredentialsFragment : Fragment() {
 		_binding = null
 	}
 
+	// Don't allow going around the PIN of a profile by typing its name
+	private fun hasPin(username: String) = userLoginViewModel.forcedUsername == null && startupViewModel.users.value
+		.any { user -> user.name.equals(username.trim(), ignoreCase = true) && profilePinStore.hasPin(user.id) }
+
 	private fun loginWithCredentials() {
 		when {
+			hasPin(binding.username.text.toString()) -> binding.error.setText(R.string.pin_use_picker)
+
 			binding.username.text.isNotBlank() -> lifecycleScope.launch {
 				userLoginViewModel.login(
 					binding.username.text.toString(),
